@@ -100,7 +100,7 @@ const PreviewManager = {
             if (page === 'database') {
                 this.currentConnectionId = APP_STATE.databases?.current?.connectionId;
                 console.log('[PreviewManager] 切换到数据库页面，connectionId:', this.currentConnectionId);
-            } else if (page === 'excel') {
+            } else if (page === 'excel' || page === 'chat') {
                 // Excel页面使用默认连接
                 this.currentConnectionId = 'excel_default';
                 console.log('[PreviewManager] 切换到Excel页面，使用默认连接');

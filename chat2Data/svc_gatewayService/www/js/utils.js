@@ -391,41 +391,13 @@ function showMessage(message, type = 'info') {
     // 创建消息元素
     const messageEl = document.createElement('div');
     messageEl.className = `message-toast ${type}`;
-    messageEl.innerHTML = `
-        <i class="fas ${getMessageIcon(type)}"></i>
-        <span>${message}</span>
-    `;
-    
-    // 添加样式
-    messageEl.style.cssText = `
-        position: fixed;
-        top: 100px;
-        right: 20px;
-        background: ${getMessageColor(type)};
-        color: white;
-        padding: 1rem 1.5rem;
-        border-radius: 8px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        z-index: 3000;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        max-width: 400px;
-        animation: slideInRight 0.3s ease;
-    `;
-    
-    // 添加到页面
+    messageEl.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    const icon = document.createElement('i');
+    icon.className = 'fas ' + getMessageIcon(type);
+    messageEl.append(icon, document.createTextNode(message));
+    document.querySelector('.message-toast')?.remove();
     document.body.appendChild(messageEl);
-    
-    // 3秒后自动移除
-    setTimeout(() => {
-        messageEl.style.animation = 'slideOutRight 0.3s ease';
-        setTimeout(() => {
-            if (messageEl.parentNode) {
-                messageEl.parentNode.removeChild(messageEl);
-            }
-        }, 300);
-    }, 3000);
+    setTimeout(() => messageEl.remove(), 3000);
 }
 
 // 获取消息图标
@@ -438,15 +410,7 @@ function getMessageIcon(type) {
     }
 }
 
-// 获取消息颜色
-function getMessageColor(type) {
-    switch (type) {
-        case 'success': return '#28a745';
-        case 'error': return '#dc3545';
-        case 'warning': return '#ffc107';
-        default: return '#17a2b8';
-    }
-}
+
 
 // 显示加载遮罩
 function showLoading(message = '处理中...') {

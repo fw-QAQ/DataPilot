@@ -1429,6 +1429,15 @@ window.sendMessage = async function() {
     const messageInput = document.getElementById('message-input');
     const message = messageInput.value.trim();
     
+    if (APP_STATE.ui.isUploading) return;
+    if (message && !APP_STATE.currentSession?.id) {
+        if (!APP_STATE.currentFile?.id) {
+            document.getElementById('upload-btn').click();
+            return;
+        }
+        await window.createNewSession();
+        if (!APP_STATE.currentSession?.id) return;
+    }
     if (!message) {
         showMessage('请输入消息内容', 'warning');
         return;
@@ -1932,7 +1941,11 @@ window.createNewSession = async function() {
     console.log('===== 开始创建新会话 =====');
     
     const modelSelect = document.getElementById('model-select');
-    const selectedModel = modelSelect ? modelSelect.value : (CONFIG.DEFAULTS ? CONFIG.DEFAULTS.MODEL : 'deepseek');
+    if (!modelSelect?.value) {
+        showMessage('暂无可用模型，请检查模型配置', 'warning');
+        return;
+    }
+    const selectedModel = modelSelect.value;
     
     console.log('选择的模型:', selectedModel);
     
@@ -2261,6 +2274,17 @@ function switchPage(pageName) {
     // 更新状态
     APP_STATE.ui.currentPage = pageName;
     
+    // 离开数据库对话时恢复 Excel 会话，避免将工作簿关联到数据库。
+    if (pageName === 'chat') {
+        if (APP_STATE.currentSession?.isDatabase || APP_STATE.currentSession?.sessionType === 'database') {
+            APP_STATE.currentSession = APP_STATE.excelSession || null;
+        }
+        updateUploadButtonState();
+    } else if (pageName === 'database') {
+        updateConnectedDatabaseDisplay();
+    }
+    document.dispatchEvent(new CustomEvent('pageChanged', { detail: { page: pageName } }));
+
     // 延迟加载：只在切换到相应页面时才从服务器获取数据
     if (pageName === 'files') {
         // 当切换到"我的文件"页面时，获取文件列表

@@ -23,7 +23,7 @@
 前端邮箱格式和密码强度规则比当前后端更严格，后端仍负责实际参数约束和数据库唯一约束。
 用户信息请求改为 `POST /api/user/info?requestId=...&sessionId=...&userId=...`，与 API.md 和网关路由一致。
 认证 API 请求日志不记录密码、验证码正文或请求中的会话凭据。
-首页引用 Font Awesome 和 ECharts 外部 CDN，仓库内也保留了原有 echarts.min.js，引用均未改写。
+DataPilot 工作台、登录和注册页面使用本地 SVG 标识、插画与 CSS 图标。图表库使用仓库内的 `www/js/echarts.min.js`，页面无需访问外部 CDN。
 
 下载完整性验证结果：`/home/dev/workspace/llm-microservice-data-platform/chat2Data/build/frontendImport_20261205_p52aw3hk/verification.json`。
 原始导入保留页面、压缩包、来源说明和许可证；后续适配仅修改静态页面，不修改网关及用户服务的业务实现。

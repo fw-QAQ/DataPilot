@@ -604,69 +604,7 @@ window.ModelAPI = {
     }
 };
 
-// 初始化API
-async function initAPI() {
-    try {
-        // 生成请求ID（如果尚未生成）
-        if (!APP_STATE.user.requestId) {
-            APP_STATE.user.requestId = generateRequestId();
-            console.log('生成的requestId:', APP_STATE.user.requestId);
-        } else {
-            console.log('使用已有的requestId:', APP_STATE.user.requestId);
-        }
-        
-        // 【修复】不再自动创建默认会话，用户必须通过"新建会话"按钮创建会话
-        // 这样可以确保会话ID在后端真实存在，避免发送消息时出现"会话不存在"的错误
-        // if (!APP_STATE.currentSession.id) {
-        //     APP_STATE.currentSession = {
-        //         id: generateSessionId(),
-        //         model: CONFIG.DEFAULTS.MODEL,
-        //         createdAt: new Date().toISOString(),
-        //         messages: []
-        //     };
-        //     console.log('创建默认会话:', APP_STATE.currentSession.id);
-        // }
-        
-        // 检查文件服务状态
-        try {
-            await FileAPI.checkHealth();
-            APP_STATE.ui.isConnected = true;
-            console.log('文件服务连接成功');
-        } catch (error) {
-            console.warn('文件服务连接失败:', error);
-            showMessage('文件服务连接失败，部分功能可能无法使用', 'warning');
-        }
-        
-        // 获取模型列表（模型服务可能未运行，单独处理）
-        try {
-            const modelsResponse = await ModelAPI.getModels();
-            if (modelsResponse && modelsResponse.success && modelsResponse.result) {
-                APP_STATE.models = (modelsResponse.result.modelList || []).map(m => ({
-                    modelName: m.modelName,
-                    modelDesc: m.modelDesc
-                }));
-                updateModelSelect();
-            }
-        } catch (error) {
-            console.warn('获取模型列表失败:', error);
-            APP_STATE.models = [{ modelName: 'deepseek', modelDesc: 'DeepSeek模型' }];
-            updateModelSelect();
-        }
-        
-        // 注意：会话列表和文件列表改为懒加载
-        // 只有在用户点击对应的导航菜单时才会获取
-        // 见 main.js 中的 switchPage() 函数
-        
-        // 初始化空列表
-        APP_STATE.sessions = [];
-        APP_STATE.files = [];
-        
-    } catch (error) {
-        console.error('API初始化失败:', error);
-        showMessage('服务连接失败，部分功能可能无法使用', 'warning');
-    }
-}
-
+// 身份验证、健康检查和模型加载统一由 main.js 的 initApp 触发。
 // 更新模型选择下拉框
 function updateModelSelect() {
     const modelSelect = document.getElementById('model-select');
@@ -804,11 +742,4 @@ async function previewFile(fileId) {
     } finally {
         hideLoading();
     }
-}
-
-// 页面加载完成后初始化API
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initAPI);
-} else {
-    initAPI();
 }

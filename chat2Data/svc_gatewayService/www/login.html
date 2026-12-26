@@ -3,29 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>登录 - Chat2Excel</title>
+    <title>登录 - DataPilot</title>
     <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+    <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/auth.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
-    <div class="auth-container">
-        <!-- 头部 -->
-        <div class="auth-header">
-            <div class="auth-logo">
-                <i class="fas fa-robot"></i>
-                <h1>Chat2Excel</h1>
-            </div>
-            <p class="auth-subtitle">AI驱动的Excel分析工具</p>
+    <header><div class="brand"><img src="images/favicon.svg" alt="">DataPilot</div></header>
+    <aside class="showcase" aria-label="产品介绍">
+        <div>
+            <h2>用对话，读懂数据</h2>
+            <p>连接 Excel、MySQL 和 SQLite，提问、分析、生成图表。</p>
+            <img src="images/insight.svg" alt="">
         </div>
+    </aside>
+    <main class="auth-container">
+        <h1>欢迎回来</h1>
+        <p class="auth-subtitle">登录 DataPilot，继续你的数据分析</p>
 
         <!-- 登录方式切换标签 -->
         <div class="auth-tabs">
             <button class="auth-tab active" data-tab="password-login">
-                <i class="fas fa-key"></i> 密码登录
+                密码登录
             </button>
             <button class="auth-tab" data-tab="email-login">
-                <i class="fas fa-envelope"></i> 邮箱登录
+                邮箱验证码登录
             </button>
         </div>
 
@@ -33,8 +35,8 @@
         <div id="password-login" class="auth-form-container active">
             <form id="password-login-form" class="auth-form" autocomplete="off">
                 <div class="form-group">
-                    <label class="form-label">
-                        用户名/邮箱 <span class="required">*</span>
+                    <label class="form-label" for="passwd-username">
+                        用户名或邮箱 <span class="required">*</span>
                     </label>
                     <input 
                         type="text" 
@@ -49,7 +51,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">
+                    <label class="form-label" for="passwd-password">
                         密码 <span class="required">*</span>
                     </label>
                     <div class="password-input-wrapper">
@@ -57,14 +59,14 @@
                             type="password" 
                             id="passwd-password" 
                             class="form-input" 
-                            placeholder="请输入用户密码"
+                            placeholder="请输入密码"
                             required
                             autocomplete="off"
                             data-lpignore="true"
                             data-form-type="other"
                             name="login-password-field"
                         >
-                        <button type="button" class="password-toggle" onclick="togglePassword('passwd-password')">
+                        <button type="button" class="password-toggle" aria-label="显示或隐藏密码" onclick="togglePassword('passwd-password')">
                             <i class="fas fa-eye"></i>
                         </button>
                     </div>
@@ -72,16 +74,16 @@
                 </div>
 
                 <button type="submit" class="submit-btn" id="passwd-login-btn">
-                    <i class="fas fa-sign-in-alt"></i> 登录
+                    登录
                 </button>
             </form>
         </div>
 
-        <!-- 邮箱登录表单 -->
+        <!-- 邮箱验证码登录表单 -->
         <div id="email-login" class="auth-form-container">
             <form id="email-login-form" class="auth-form" autocomplete="off">
                 <div class="form-group">
-                    <label class="form-label">
+                    <label class="form-label" for="email-address">
                         邮箱 <span class="required">*</span>
                     </label>
                     <input 
@@ -97,7 +99,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">
+                    <label class="form-label" for="verify-code">
                         验证码 <span class="required">*</span>
                     </label>
                     <div class="code-input-group">
@@ -119,21 +121,20 @@
                 </div>
 
                 <button type="submit" class="submit-btn" id="email-login-btn">
-                    <i class="fas fa-sign-in-alt"></i> 登录
+                    登录
                 </button>
             </form>
         </div>
 
         <!-- 底部链接 -->
         <div class="auth-footer">
-            还没有账号？<a href="register.html">点击注册</a>
+            还没有账号？<a href="register.html">立即注册</a>
         </div>
-    </div>
+    </main>
 
     <!-- JavaScript -->
     <script src="js/config.js"></script>
     <script src="js/utils.js"></script>
-    <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
     <script>
         // 标签切换
@@ -333,17 +334,17 @@
                     }
                     showMessage(errorMsg, 'error');
                     btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> 登录';
+                    btn.innerHTML = '登录';
                 }
             } catch (error) {
                 console.error('登录失败:', error);
                 showMessage('登录失败，请检查网络连接', 'error');
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> 登录';
+                btn.innerHTML = '登录';
             }
         });
 
-        // 邮箱登录表单提交
+        // 邮箱验证码登录表单提交
         document.getElementById('email-login-form').addEventListener('submit', async function(e) {
             e.preventDefault();
             
@@ -420,13 +421,13 @@
                     }
                     showMessage(errorMsg, 'error');
                     btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> 登录';
+                    btn.innerHTML = '登录';
                 }
             } catch (error) {
                 console.error('登录失败:', error);
                 showMessage('登录失败，请检查网络连接', 'error');
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> 登录';
+                btn.innerHTML = '登录';
             }
         });
 

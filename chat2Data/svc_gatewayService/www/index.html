@@ -3,56 +3,55 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chat2Excel - AI驱动的Excel分析工具</title>
+    <title>DataPilot · 数据分析工作台</title>
     <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+    <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="css/workspace.css">
 </head>
 <body>
-    <!-- 头部区域 -->
-    <header class="header">
-        <div class="header-left">
-            <i class="fas fa-robot header-icon"></i>
-            <span class="header-title">Chat2Excel</span>
-        </div>
-        <div class="header-right">
-            <div class="user-info" id="user-info">
-                <i class="fas fa-user-circle"></i>
-                <span id="user-nickname">加载中...</span>
-            </div>
-        </div>
-    </header>
-
-    <!-- 主内容区域 -->
     <div class="main-container">
-        <!-- 左侧导航栏 -->
-        <nav class="sidebar">
-            <ul class="nav-menu">
-                <li class="nav-item active" data-page="chat">
-                    <i class="fas fa-comments"></i>
-                    <span>智能Excel助手</span>
-                </li>
-                <li class="nav-item" data-page="database">
-                    <i class="fas fa-database"></i>
-                    <span>智能DB助手</span>
-                </li>
-                <li class="nav-item" data-page="files">
-                    <i class="fas fa-folder"></i>
-                    <span>我的文件</span>
-                </li>
-                <li class="nav-item" data-page="history">
-                    <i class="fas fa-history"></i>
-                    <span>历史会话</span>
-                </li>
-                <li class="nav-item" data-page="profile">
-                    <i class="fas fa-user"></i>
-                    <span>个人中心</span>
-                </li>
-            </ul>
+        <nav class="sidebar" id="sidebar" aria-label="主导航">
+            <div class="brand"><img src="images/favicon.svg" alt="">DataPilot</div>
+            <button class="nav-item active" data-page="chat" title="Excel 分析">
+                <i class="fas fa-grid"></i><span>Excel 分析</span>
+            </button>
+            <button class="nav-item" data-page="database" title="数据库分析">
+                <i class="fas fa-database"></i><span>数据库分析</span>
+            </button>
+            <div class="nav-label">个人空间</div>
+            <button class="nav-item" data-page="files" title="我的文件">
+                <i class="fas fa-folder"></i><span>我的文件</span>
+            </button>
+            <button class="nav-item" data-page="history" title="历史会话">
+                <i class="fas fa-history"></i><span>历史会话</span>
+            </button>
+            <button id="help" title="使用帮助"><i class="fas fa-help"></i><span>使用帮助</span></button>
+            <button class="nav-item" data-page="profile" id="user-info" title="个人中心">
+                <i class="fas fa-user"></i><span id="user-nickname">个人中心</span>
+            </button>
         </nav>
+        <button class="scrim" aria-label="收起导航" tabindex="-1"></button>
+        <dialog id="guide" aria-labelledby="guide-title">
+            <form method="dialog">
+                <h2 id="guide-title">开始分析数据</h2>
+                <h3>Excel 分析</h3>
+                <p>先选择模型，再点击「上传文件」或拖入一个 .xlsx 工作簿，最大 10 MB。预览数据后输入问题，按回车发送，Shift + 回车换行。切换文件或模型时请新建会话。</p>
+                <h3>数据库分析</h3>
+                <p>连接 MySQL 或上传 SQLite 数据库，选择要分析的数据表。可以在「结果分析」中查看图表，或在「历史会话」里继续提问。</p>
+                <p>模型可能会收到表结构、样本及查询结果。请确认你有权分享这些数据。</p>
+                <button>知道了</button>
+            </form>
+        </dialog>
 
         <!-- 右侧内容区域 -->
         <div class="content-area">
+            <div class="workspace-bar">
+                <button id="toggle-nav" aria-controls="sidebar" aria-label="切换导航" aria-expanded="true">
+                    <i class="fas fa-side"></i>
+                </button>
+                <span id="workspace-name">Excel 分析</span>
+            </div>
             <!-- 模型对话页面 -->
             <div id="chat-page" class="page active">
                 <div class="chat-container">
@@ -73,6 +72,13 @@
                                 <div class="excel-preview" id="excel-preview" style="display: none;">
                                     <div class="excel-header">
                                         <h4 id="excel-file-name"></h4>
+                                        <div id="excel-preview-float-button" class="preview-float-btn excel-preview-btn hidden" draggable="true">
+                                            <button class="preview-btn" onclick="toggleExcelPreviewMode()">
+                                                <span class="btn-icon fas fa-eye" aria-hidden="true"></span>
+                                                <span class="btn-text">预览修改</span>
+                                                <span class="modification-indicator hidden">●</span>
+                                            </button>
+                                        </div>
                                     </div>
                                     <div class="excel-table-container">
                                         <table class="excel-table" id="excel-table">
@@ -83,15 +89,6 @@
                                         <div class="sheet-tabs" id="sheet-tabs"></div>
                                     </div>
                                     <nav id="excel-pagination" class="pagination-container" aria-label="工作表分页"></nav>
-                                </div>
-
-                                <!-- Excel文件预览修改浮动按钮 -->
-                                <div id="excel-preview-float-button" class="preview-float-btn excel-preview-btn hidden" draggable="true">
-                                    <button class="preview-btn" onclick="toggleExcelPreviewMode()">
-                                        <span class="btn-icon">👁️</span>
-                                        <span class="btn-text">预览修改</span>
-                                        <span class="modification-indicator hidden">●</span>
-                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -109,12 +106,17 @@
                     <!-- 模型聊天区域 -->
                     <div class="chat-section">
                         <div class="chat-header">
-                            <span class="chat-title">Chat2Excel</span>
+                            <span class="chat-title">分析对话</span>
                             <button class="new-session-btn" id="new-session-btn">
                                 <i class="fas fa-plus"></i>新建会话
                             </button>
                         </div>
                         
+                        <div class="welcome">
+                            <img src="images/insight.svg" alt="">
+                            <h1>今天想分析什么数据？</h1>
+                            <p>上传 Excel 表格，用一句话探索数据、发现趋势。</p>
+                        </div>
                         <!-- 聊天消息显示区域 -->
                         <div class="chat-messages" id="chat-messages">
                             <!-- 聊天消息将通过JavaScript动态生成 -->
@@ -126,9 +128,9 @@
                                 <div class="toolbar-left">
                                     <input type="file" id="file-upload" accept=".xlsx" style="display: none;">
                                     <button class="upload-btn" id="upload-btn">
-                                        <i class="fas fa-file-upload"></i>
+                                        <i class="fas fa-file-upload"></i>上传文件
                                     </button>
-                                    <select class="model-select" id="model-select">
+                                    <select class="model-select" aria-label="选择模型" id="model-select">
                                         <!-- 模型选项将通过JavaScript动态生成 -->
                                     </select>
                                 </div>
@@ -136,14 +138,20 @@
                             <div class="input-area">
                                 <textarea 
                                     id="message-input" 
-                                    placeholder="请输入对于上传文件需要处理的问题（按回车发送，Shift+回车换行）"
+                                    aria-label="关于 Excel 的问题" placeholder="输入你的问题，或将 .xlsx 文件拖到这里…"
                                     rows="3"
                                 ></textarea>
-                                <button class="send-btn" id="send-btn">
+                                <button class="send-btn" id="send-btn" aria-label="发送问题">
                                     <i class="fas fa-paper-plane"></i>
                                 </button>
                             </div>
                         </div>
+                        <div class="suggestions" aria-label="提问示例">
+                            <button><i class="fas fa-spark"></i><strong>数据概览</strong><span>总结关键指标和主要发现</span></button>
+                            <button><i class="fas fa-trend"></i><strong>趋势分析</strong><span>分析变化趋势，找出异常波动</span></button>
+                            <button><i class="fas fa-chart"></i><strong>生成图表</strong><span>用柱状图对比各类别的数据</span></button>
+                        </div>
+                        <div class="footnote">AI 生成的内容仅供参考，请核对重要数据</div>
                     </div>
                 </div>
             </div>
@@ -165,8 +173,8 @@
                         <h2>历史会话 <span id="history-count" aria-live="polite"></span></h2>
                         <div class="history-filter" role="group" aria-label="会话类型">
                             <button type="button" data-type="" aria-pressed="true">全部</button>
-                            <button type="button" data-type="excel" aria-pressed="false">智能 Excel</button>
-                            <button type="button" data-type="database" aria-pressed="false">智能 DB</button>
+                            <button type="button" data-type="excel" aria-pressed="false">Excel 分析</button>
+                            <button type="button" data-type="database" aria-pressed="false">数据库分析</button>
                         </div>
                         <label class="history-search">
                             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -264,6 +272,13 @@
                                 <div class="excel-preview" id="table-preview-content" style="display: none;">
                                     <div class="excel-header">
                                         <h4 id="table-name"></h4>
+                                        <div id="preview-float-button" class="preview-float-btn hidden" draggable="true">
+                                            <button class="preview-btn" onclick="togglePreviewMode()">
+                                                <span class="btn-icon fas fa-eye" aria-hidden="true"></span>
+                                                <span class="btn-text">预览修改</span>
+                                                <span class="modification-indicator hidden">●</span>
+                                            </button>
+                                        </div>
                                     </div>
                                     <div class="excel-table-container">
                                         <table class="excel-table" id="table-data">
@@ -272,16 +287,6 @@
                                     </div>
                                     <nav id="table-pagination" class="pagination-container" aria-label="数据库表分页"></nav>
                                 </div>
-
-                                <!-- 预览修改浮动按钮 -->
-                                <div id="preview-float-button" class="preview-float-btn hidden" draggable="true">
-                                    <button class="preview-btn" onclick="togglePreviewMode()">
-                                        <span class="btn-icon">👁️</span>
-                                        <span class="btn-text">预览修改</span>
-                                        <span class="modification-indicator hidden">●</span>
-                                    </button>
-                                </div>
-
                             </div>
                         </div>
                         
@@ -298,8 +303,8 @@
                     <!-- 数据库聊天区域 -->
                     <div class="chat-section">
                         <div class="chat-header">
-                            <span class="chat-title">Chat2DB</span>
-                            <select class="table-select" id="db-table-select" style="margin-left: 10px; padding: 5px 10px; border: 1px solid #ddd; border-radius: 4px;">
+                            <span class="chat-title">数据库对话</span>
+                            <select class="table-select" aria-label="选择数据表" id="db-table-select">
                                 <option value="">选择表...</option>
                             </select>
                             <button class="new-session-btn" id="db-new-session-btn" style="margin-left: auto;">
@@ -316,7 +321,7 @@
                         <div class="chat-input-container">
                             <div class="input-toolbar">
                                 <div class="toolbar-left">
-                                    <select class="model-select" id="db-model-select">
+                                    <select class="model-select" aria-label="选择模型" id="db-model-select">
                                         <!-- 模型选项将通过JavaScript动态生成 -->
                                     </select>
                                 </div>
@@ -324,10 +329,10 @@
                             <div class="input-area">
                                 <textarea 
                                     id="db-message-input" 
-                                    placeholder="请输入对于数据库表需要处理的问题（按回车发送，Shift+回车换行）"
+                                    aria-label="关于数据表的问题" placeholder="输入关于这张表的问题…"
                                     rows="3"
                                 ></textarea>
-                                <button class="send-btn" id="db-send-btn">
+                                <button class="send-btn" id="db-send-btn" aria-label="发送问题">
                                     <i class="fas fa-paper-plane"></i>
                                 </button>
                             </div>
@@ -369,7 +374,7 @@
                             <form id="mysql-connection-form" class="connection-form">
                                 <div class="form-group">
                                     <label for="mysql-host">
-                                        <i class="fas fa-server"></i> 主机地址
+                                        主机地址
                                     </label>
                                     <input 
                                         type="text" 
@@ -382,7 +387,7 @@
                                 
                                 <div class="form-group">
                                     <label for="mysql-port">
-                                        <i class="fas fa-network-wired"></i> 端口
+                                        端口
                                     </label>
                                     <input 
                                         type="number" 
@@ -396,7 +401,7 @@
                                 
                                 <div class="form-group">
                                     <label for="mysql-database">
-                                        <i class="fas fa-database"></i> 数据库名
+                                        数据库名
                                     </label>
                                     <input 
                                         type="text" 
@@ -409,7 +414,7 @@
                                 
                                 <div class="form-group">
                                     <label for="mysql-username">
-                                        <i class="fas fa-user"></i> 用户名
+                                        用户名
                                     </label>
                                     <input 
                                         type="text" 
@@ -422,7 +427,7 @@
                                 
                                 <div class="form-group">
                                     <label for="mysql-password">
-                                        <i class="fas fa-lock"></i> 密码
+                                        密码
                                     </label>
                                     <input 
                                         type="password" 
@@ -435,7 +440,7 @@
                                 
                                 <div class="form-group">
                                     <label for="mysql-charset">
-                                        <i class="fas fa-language"></i> 字符集
+                                        字符集
                                     </label>
                                     <select id="mysql-charset" name="charset">
                                         <option value="utf8mb4" selected>utf8mb4</option>
@@ -446,7 +451,7 @@
                                 
                                 <div class="form-actions">
                                     <button type="submit" class="connect-btn">
-                                        <i class="fas fa-plug"></i> 连接
+                                        连接
                                     </button>
                                 </div>
                             </form>
@@ -483,7 +488,7 @@
                                 
                                 <div class="form-actions">
                                     <button type="submit" class="connect-btn">
-                                        <i class="fas fa-plug"></i> 连接
+                                        连接
                                     </button>
                                 </div>
                             </form>
@@ -517,7 +522,7 @@
     </dialog>
 
     <!-- 引入ECharts图表库 -->
-    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="js/echarts.min.js"></script>
     
     <!-- JavaScript文件引入 -->
     <script src="js/config.js"></script>
@@ -531,5 +536,6 @@
     <script src="js/file.js"></script>
     <script src="js/auth-handler.js"></script>
     <script src="js/preview-manager.js"></script>
+    <script src="js/workspace.js"></script>
 </body>
 </html>

@@ -246,7 +246,20 @@ async function handleFileUpload(file) {
         return;
     }
     
+    if (APP_STATE.ui.isUploading || document.getElementById('upload-btn').disabled) return;
+    APP_STATE.ui.isUploading = true;
+    updateUploadButtonState();
     try {
+        // 选中合法文件后才创建会话，取消文件选择不会留下空会话。
+        if (!APP_STATE.currentSession?.id) {
+            if (!document.getElementById('model-select').value) {
+                showMessage('暂无可用模型，请检查模型配置', 'warning');
+                return;
+            }
+            await window.createNewSession();
+            if (!APP_STATE.currentSession?.id) return;
+        }
+        const session = APP_STATE.currentSession;
         showLoading('上传文件中...');
         
         // 1. 上传文件信息
@@ -271,110 +284,36 @@ async function handleFileUpload(file) {
             throw new Error(uploadResponse.message || '上传文件数据失败');
         }
         
-        // 3. 预览Excel文件
-        const previewResponse = await FileAPI.previewExcel(fileId);
-        
-        if (previewResponse.success) {
-            displayExcelPreview(previewResponse.result);
-            
-            // 【修复】确保文件信息已保存到APP_STATE.currentFile（displayExcelPreview已经做了，但这里再次确认）
-            if (typeof APP_STATE !== 'undefined' && APP_STATE) {
-                if (!APP_STATE.currentFile || APP_STATE.currentFile.id !== fileId) {
-                    APP_STATE.currentFile = {
-                        id: fileId,
-                        name: previewResponse.result.fileName || file.name,
-                        size: previewResponse.result.fileSize || file.size,
-                        data: previewResponse.result
-                    };
-                    console.log('文件信息已保存到APP_STATE.currentFile:', APP_STATE.currentFile);
-                }
-            }
-            
-            showMessage('文件上传成功', 'success');
-        } else {
-            // 预览失败，但文件上传成功，显示成功消息和预览失败提示
-            console.warn('文件预览失败:', previewResponse.message || '未知错误');
-            
-            // 【修复】即使预览失败，也要保存文件基本信息，以便后续关联
-            if (typeof APP_STATE !== 'undefined' && APP_STATE) {
-                APP_STATE.currentFile = {
-                    id: fileId,
-                    name: file.name,
-                    size: file.size,
-                    data: null  // 预览失败，没有预览数据
-                };
-                console.log('文件基本信息已保存（预览失败）:', APP_STATE.currentFile);
-            }
-            
-            showMessage('文件上传成功，但预览功能暂时不可用', 'warning');
+        // 预览不可用时仍保留已上传的文件名，不沿用上一个文件的表格。
+        const previewResponse = await FileAPI.previewExcel(fileId).catch(() => null);
+        if (session !== APP_STATE.currentSession) return;
+        const preview = previewResponse?.success && previewResponse.result;
+        displayExcelPreview({
+            ...preview,
+            fileId,
+            fileName: preview?.fileName || file.name,
+            fileSize: preview?.fileSize || file.size
+        });
+        switchTab('file-preview');
+        if (!preview) {
+            document.getElementById('excel-table').textContent = '暂时无法预览此工作簿';
+            document.getElementById('excel-pagination').replaceChildren();
         }
-        
-        // 4. 【修复】如果存在当前会话，将文件与会话关联（先创建会话，后上传文件的情况）
-        console.log('========== 开始检查是否需要关联文件和会话 ==========');
-        console.log('APP_STATE 存在:', typeof APP_STATE !== 'undefined' && APP_STATE);
-        console.log('APP_STATE.currentSession.id 存在:', APP_STATE && APP_STATE.currentSession && APP_STATE.currentSession.id);
-        
-        if (typeof APP_STATE !== 'undefined' && APP_STATE && APP_STATE.currentSession && APP_STATE.currentSession.id) {
-            try {
-                const chatSessionId = APP_STATE.currentSession.id;
-                console.log('========== 开始关联文件和会话（先创建会话，后上传文件） ==========');
-                console.log('文件ID:', fileId);
-                console.log('会话ID:', chatSessionId);
-                console.log('准备发送 handleFileChatSessionMap 请求...');
-                
-                const mapResponse = await FileAPI.handleFileChatSessionMap(fileId, chatSessionId);
-                console.log('关联请求响应:', mapResponse);
-                
-                if (mapResponse && mapResponse.success) {
-                    console.log('✓✓✓ 文件和会话关联成功（后端确认）');
-                    
-                    // 同步前端会话状态，确保后续消息按照标签解析
-                    // 再次检查 currentSession 是否存在（防止异步操作期间被清空）
-                    if (typeof APP_STATE !== 'undefined' && APP_STATE && APP_STATE.currentSession) {
-                        APP_STATE.currentSession.fileId = fileId;
-                        console.log('✓✓✓ 已更新前端会话的fileId:', fileId);
-                        console.log('✓✓✓ 验证fileId是否已设置:', APP_STATE.currentSession.fileId === fileId);
-                        console.log('✓✓✓ 验证会话ID是否匹配:', APP_STATE.currentSession.id === chatSessionId);
-                        
-                        // 文件关联成功后，禁用上传按钮
-                        if (typeof updateUploadButtonState === 'function') {
-                            updateUploadButtonState();
-                        }
-                    } else {
-                        console.error('✗✗✗ 会话已被清空，无法更新fileId');
-                    }
-                } else {
-                    console.error('✗✗✗ 文件和会话关联失败（后端返回失败）');
-                    console.error('响应详情:', mapResponse);
-                    console.error('错误信息:', mapResponse ? (mapResponse.message || mapResponse.errorMsg || '未知错误') : '响应为空');
-                    // 不显示错误消息，因为文件上传已经成功
-                }
-            } catch (error) {
-                console.error('✗✗✗ 关联文件和会话时出错:', error);
-                console.error('错误堆栈:', error.stack);
-                // 不显示错误消息，因为文件上传已经成功
-            }
+
+        const mapping = await FileAPI.handleFileChatSessionMap(fileId, session.id);
+        if (mapping?.success) {
+            session.fileId = fileId;
+            if (preview) showMessage('文件上传成功', 'success');
+            else showMessage('已上传文件，暂时无法预览', 'warning');
         } else {
-            // 【修复】当前没有会话（先上传文件，后创建会话的情况）
-            // 文件信息已经保存到APP_STATE.currentFile，等待用户创建会话后自动关联
-            console.log('========== 当前没有会话，跳过关联 ==========');
-            console.log('文件信息已保存到 APP_STATE.currentFile，等待用户创建会话后自动关联');
-            console.log('保存的文件信息:', APP_STATE.currentFile);
-            
-            // 详细记录为什么没有关联
-            if (typeof APP_STATE === 'undefined' || !APP_STATE) {
-                console.warn('原因: APP_STATE 未定义');
-            } else if (!APP_STATE.currentSession) {
-                console.warn('原因: APP_STATE.currentSession 不存在');
-            } else if (!APP_STATE.currentSession.id) {
-                console.warn('原因: APP_STATE.currentSession.id 不存在');
-            }
+            showMessage('文件已上传，但未能关联会话，请重试', 'warning');
         }
-        
     } catch (error) {
         console.error('文件上传失败:', error);
         showMessage(`文件上传失败: ${error.message}`, 'error');
     } finally {
+        APP_STATE.ui.isUploading = false;
+        updateUploadButtonState();
         hideLoading();
     }
 }
@@ -414,199 +353,42 @@ function handleFileInputChange(e) {
     handleFileUpload(file);
 }
 
-// 控制上传按钮的启用/禁用状态
+// 每个会话只关联一个文件，模型、发送和会话创建仍由原有模块控制。
 function updateUploadButtonState() {
-    const uploadBtn = document.getElementById('upload-btn');
-    if (!uploadBtn) {
-        console.warn('上传按钮未找到');
-        return;
+    const button = document.getElementById('upload-btn');
+    const linked = Boolean(APP_STATE.currentSession?.fileId);
+    if (!APP_STATE.currentSession?.isDatabase && APP_STATE.currentSession?.sessionType !== 'database') {
+        APP_STATE.excelSession = APP_STATE.currentSession;
     }
-    
-    // 检查是否有当前会话
-    const hasSession = APP_STATE && APP_STATE.currentSession && APP_STATE.currentSession.id;
-    
-    // 检查会话是否已关联文件
-    const hasFile = hasSession && APP_STATE.currentSession.fileId;
-    
-    // 详细日志
-    console.log('========== 更新上传按钮状态 ==========');
-    console.log('APP_STATE 存在:', !!APP_STATE);
-    console.log('currentSession 存在:', !!(APP_STATE && APP_STATE.currentSession));
-    console.log('currentSession.id:', APP_STATE && APP_STATE.currentSession ? APP_STATE.currentSession.id : 'N/A');
-    console.log('currentSession.fileId:', APP_STATE && APP_STATE.currentSession ? APP_STATE.currentSession.fileId : 'N/A');
-    console.log('hasSession:', hasSession);
-    console.log('hasFile:', hasFile);
-    
-    // 如果有会话且未关联文件，则启用上传按钮；否则禁用
-    if (hasSession && !hasFile) {
-        uploadBtn.disabled = false;
-        uploadBtn.style.opacity = '1';
-        uploadBtn.style.cursor = 'pointer';
-        uploadBtn.title = '上传文件';
-        console.log('✓ 上传按钮已启用（有会话且未关联文件）');
-    } else {
-        uploadBtn.disabled = true;
-        uploadBtn.style.opacity = '0.5';
-        uploadBtn.style.cursor = 'not-allowed';
-        if (!hasSession) {
-            uploadBtn.title = '请先创建会话';
-            console.log('✗ 上传按钮已禁用（没有会话）');
-        } else if (hasFile) {
-            uploadBtn.title = '该会话已关联文件，无法再次上传';
-            console.log('✗ 上传按钮已禁用（会话已关联文件）');
-        } else {
-            console.log('✗ 上传按钮已禁用（未知原因）');
-        }
-    }
-    
-    console.log('上传按钮最终状态:', {
-        disabled: uploadBtn.disabled,
-        opacity: uploadBtn.style.opacity,
-        title: uploadBtn.title
-    });
-    console.log('=====================================');
+    button.disabled = APP_STATE.ui.isUploading || linked;
+    button.title = linked ? '新建会话后可以上传其他文件' : '上传 .xlsx 文件，最大 10 MB';
 }
 
-// 保存事件处理函数引用，用于正确移除事件监听器
-let uploadButtonClickHandler = null;
-let fileInputChangeHandler = null;
-
-// 绑定文件上传事件
-function bindFileUploadEvents() {
-    const uploadBtn = document.getElementById('upload-btn');
-    const fileInput = document.getElementById('file-upload');
-    
-    if (!uploadBtn || !fileInput) {
-        console.warn('文件上传按钮或文件输入框未找到，将在1秒后重试');
-        setTimeout(bindFileUploadEvents, 1000);
-        return;
-    }
-    
-    // 移除之前的事件监听器（避免重复绑定）
-    if (uploadButtonClickHandler) {
-        uploadBtn.removeEventListener('click', uploadButtonClickHandler);
-    }
-    if (fileInputChangeHandler) {
-        fileInput.removeEventListener('change', fileInputChangeHandler);
-    }
-    
-    // 创建新的事件处理函数并保存引用
-    uploadButtonClickHandler = (e) => {
-        // 如果按钮被禁用，阻止点击
-        if (uploadBtn.disabled) {
-            e.preventDefault();
-            e.stopPropagation();
-            if (!APP_STATE || !APP_STATE.currentSession || !APP_STATE.currentSession.id) {
-                showMessage('请先创建会话后再上传文件', 'warning');
-            } else if (APP_STATE.currentSession.fileId) {
-                showMessage('该会话已关联文件，无法再次上传', 'warning');
-            }
-            return;
-        }
-        handleUploadButtonClick(e);
-    };
-    
-    fileInputChangeHandler = handleFileInputChange;
-    
-    // 绑定新的事件监听器
-    uploadBtn.addEventListener('click', uploadButtonClickHandler);
-    fileInput.addEventListener('change', fileInputChangeHandler);
-    
-    // 初始化时禁用上传按钮（默认状态）
-    updateUploadButtonState();
-}
-
-// 初始化文件上传功能
-function initFileUpload() {
-    // 等待DOM完全加载后再绑定事件
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => {
-            bindFileUploadEvents();
-        });
-    } else {
-        // DOM已经加载完成，直接绑定事件
-        bindFileUploadEvents();
-    }
-    
-    // 拖放上传功能
-    const dropZone = document.querySelector('.file-preview-container');
-    if (dropZone) {
-        // 阻止默认拖放行为
-        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-            dropZone.addEventListener(eventName, preventDefaults, false);
-        });
-        
-        // 高亮拖放区域
-        ['dragenter', 'dragover'].forEach(eventName => {
-            dropZone.addEventListener(eventName, highlight, false);
-        });
-        
-        ['dragleave', 'drop'].forEach(eventName => {
-            dropZone.addEventListener(eventName, unhighlight, false);
-        });
-        
-        // 处理文件拖放
-        dropZone.addEventListener('drop', handleDrop, false);
-    }
-}
-
-// 阻止默认事件
-function preventDefaults(e) {
-    e.preventDefault();
-    e.stopPropagation();
-}
-
-// 高亮拖放区域
-function highlight() {
-    const dropZone = document.querySelector('.file-preview-container');
-    if (dropZone) {
-        dropZone.style.border = '2px dashed #667eea';
-        dropZone.style.backgroundColor = '#f0f4ff';
-    }
-}
-
-// 取消高亮拖放区域
-function unhighlight() {
-    const dropZone = document.querySelector('.file-preview-container');
-    if (dropZone) {
-        dropZone.style.border = '';
-        dropZone.style.backgroundColor = '';
-    }
-}
-
-// 处理文件拖放
-function handleDrop(e) {
-    const dt = e.dataTransfer;
-    const files = dt.files;
-    
-    if (files.length > 0) {
-        // 检查上传按钮是否被禁用
-        const uploadBtn = document.getElementById('upload-btn');
-        if (uploadBtn && uploadBtn.disabled) {
-            e.preventDefault();
-            e.stopPropagation();
-            if (!APP_STATE || !APP_STATE.currentSession || !APP_STATE.currentSession.id) {
-                showMessage('请先创建会话后再上传文件', 'warning');
-            } else if (APP_STATE.currentSession.fileId) {
-                showMessage('该会话已关联文件，无法再次上传', 'warning');
-            }
-            return;
-        }
-        handleFileUpload(files[0]);
-    }
-}
-
-// 初始化文件功能
+// 使用同一入口处理拖放和选择文件。初始化可能由页面和应用各触发一次。
 function initFileFunctions() {
-    initFileUpload();
+    const button = document.getElementById('upload-btn');
+    const zone = document.getElementById('chat-page');
+    if (zone.dataset.uploadReady) return;
+    zone.dataset.uploadReady = 'true';
+    button.addEventListener('click', handleUploadButtonClick);
+    document.getElementById('file-upload').addEventListener('change', handleFileInputChange);
+    updateUploadButtonState();
+    zone.addEventListener('dragover', event => {
+        if (!event.dataTransfer.types.includes('Files')) return;
+        event.preventDefault();
+        zone.classList.toggle('dragging', !button.disabled);
+    });
+    zone.addEventListener('dragleave', event => {
+        if (!zone.contains(event.relatedTarget)) zone.classList.remove('dragging');
+    });
+    zone.addEventListener('drop', event => {
+        event.preventDefault();
+        zone.classList.remove('dragging');
+        const file = event.dataTransfer.files[0];
+        if (!file) return;
+        if (button.disabled) showMessage(button.title, 'warning');
+        else handleFileUpload(file);
+    });
 }
 
-// 暴露更新上传按钮状态的函数到全局作用域
-window.updateUploadButtonState = updateUploadButtonState;
-
-// 页面加载完成后初始化文件功能
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initFileFunctions);
-} else {
-    initFileFunctions();
-}
+document.addEventListener('DOMContentLoaded', initFileFunctions);

@@ -116,26 +116,9 @@ window.updateProfileFilesList = function() {
     });
 };
 
-// 扩展switchPage函数，在切换到个人中心时更新文件列表
-(function() {
-    // 等待main.js加载完成后再扩展
-    const checkAndExtend = () => {
-        if (typeof window.switchPage === 'function') {
-            const originalSwitchPage = window.switchPage;
-            window.switchPage = function(pageName) {
-                originalSwitchPage(pageName);
-                
-                // 如果切换到个人中心页面，更新文件列表
-                if (pageName === 'profile') {
-                    updateProfileFilesList();
-                }
-            };
-        } else {
-            // 如果switchPage还未定义，100ms后重试
-            setTimeout(checkAndExtend, 100);
-        }
-    };
-    
-    checkAndExtend();
-})();
-
+// 进入个人中心时刷新文件列表，包括从其他页面直接跳转的情况。
+document.addEventListener('pageChanged', async ({detail}) => {
+    if (detail.page !== 'profile') return;
+    await updateFilesList();
+    updateProfileFilesList();
+});
