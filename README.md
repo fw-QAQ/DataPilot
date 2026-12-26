@@ -171,7 +171,7 @@ flowchart LR
 | 修改协议和运行测试 | [RPC 协议](./chat2Data/proto/) · [代码生成与测试](./chat2Data/README.md#开发与测试) · [测试目录](./chat2Data/test/) |
 | 学习各组件的用法 | [独立示例](./example/) · [RPC](./example/rpc/) · [FastDFS](./example/fastdfs/) · [Excel 解析](./example/openXLSX/) |
 
-两个应用都通过 CMake 的 `add_subdirectory` 编译本仓库中的 LLMKit。单独使用模型组件时，也可以查看 [LLMKit 独立仓库](https://github.com/fw-QAQ/cpp-ai-chat-sdk)。微服务脚手架由 `find_package(bite_scaffold)` 加载，修改脚手架后需要重新构建并安装。相关说明见 [RPC 和 FastDFS 补丁](./chat2Data/patches/README.md)及[脚手架实验仓库](https://github.com/fw-QAQ/study1/tree/master/cpp_microservice_scaffold_test)。
+两个应用都通过 CMake 的 `add_subdirectory` 编译本仓库中的 LLMKit。单独使用模型组件时，也可以查看 [LLMKit 独立仓库](https://github.com/fw-QAQ/LLMKit)。微服务脚手架由 `find_package(bite_scaffold)` 加载，修改脚手架后需要重新构建并安装。相关说明见 [RPC 和 FastDFS 补丁](./chat2Data/patches/README.md)及[脚手架实验仓库](https://github.com/fw-QAQ/study1/tree/master/cpp_microservice_scaffold_test)。
 
 ### 来源与许可
 
