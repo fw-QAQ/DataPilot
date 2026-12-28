@@ -1,4 +1,5 @@
 #include "rpc.h"
+#include "log.h"
 #include <brpc/callback.h>
 #include <brpc/channel.h>
 #include <memory>
@@ -184,26 +185,32 @@ void ClosureFactory::asyncCallback(const Object::ptr obj)
 
 std::shared_ptr<brpc::Server> RpcServerFactory::create(
     int port,
-    google::protobuf::Service* svc)
-{
-
-    brpc::ServerOptions opt;
-    opt.idle_timeout_sec = -1;
-    std::shared_ptr<brpc::Server> sev =std::make_shared<brpc::Server>();
-
-    if (sev->AddService(
-            svc,
-            brpc::SERVER_OWNS_SERVICE) != 0)
-    {
-        std::cerr << "add service failed!\n";
-        return  nullptr;
-    }
-    if (sev->Start(port,&opt) !=0)
-    {
-        std::cerr << "Fail to start EchoServer\n";
+    google::protobuf::Service* svc) {
+    //1.立即接管调用方用 new 创建的接口，绑定前的失败或异常也能回收
+    std::unique_ptr<google::protobuf::Service> service(svc);
+    if (!service) {
         return nullptr;
     }
-    return sev;
+    auto server = std::make_shared<brpc::Server>();
+    if (server->AddService(service.get(), brpc::SERVER_OWNS_SERVICE) != 0) {
+        ERR("绑定 RPC 接口失败: port={}", port);
+        return nullptr;
+    }
+    // AddService 成功后由 brpc 拥有接口，解除临时所有权，避免重复删除。
+    service.release();
+
+    //2.统一通用选项；从已有配置复制以复用服务器持有的消息工厂
+    brpc::ServerOptions options(server->options());
+    options.idle_timeout_sec = -1;
+    options.has_builtin_services = false;
+    options.num_threads = 0;
+    if (server->Start(port, &options) != 0) {
+        ERR("启动 RPC 监听失败: port={}", port);
+        return nullptr;
+    }
+
+    //3.返回已监听的服务器，接口随服务器销毁；业务层负责在销毁前停止并等待在途 RPC
+    return server;
 }
 
 } // namespace biterpc

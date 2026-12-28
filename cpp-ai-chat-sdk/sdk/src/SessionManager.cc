@@ -126,8 +126,7 @@ std::string SessionManager::createSession(
     std::string session_id = generateSessionId();
 
     // 创建会话对象
-    auto session =
-        std::make_shared<Session>(model_name);
+    auto session =std::make_shared<Session>(model_name);
 
     session->id = session_id;
 
